@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>My Finances</title>
+<meta name="theme-color" content="#0f1115" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="My Finances" />
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1e222b;
+    --border: #2a2f3a;
+    --text: #e7ecf3;
+    --muted: #9aa4b2;
+    --accent: #4f8cff;
+    --green: #34d399;
+    --red: #f87171;
+    --amber: #fbbf24;
+    --purple: #a78bfa;
+    --radius: 14px;
+    --shadow: 0 8px 30px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 80% -10%, #1b2030 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 230px; flex-shrink: 0; background: var(--panel);
+    border-right: 1px solid var(--border); padding: 22px 16px;
+    display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh;
+  }
+  .brand { display:flex; align-items:center; gap:10px; padding: 4px 8px 18px; }
+  .brand .dot { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--accent), var(--purple)); display:grid; place-items:center; font-weight:800; }
+  .brand h1 { font-size: 16px; margin: 0; letter-spacing: .2px; }
+  .nav-btn {
+    display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px;
+    color: var(--muted); cursor: pointer; font-size: 14px; font-weight: 600; border: 1px solid transparent;
+    user-select: none;
+  }
+  .nav-btn:hover { background: var(--panel-2); color: var(--text); }
+  .nav-btn.active { background: var(--panel-2); color: var(--text); border-color: var(--border); }
+  .nav-btn .ic { width: 18px; text-align:center; }
+  .sidebar .spacer { flex: 1; }
+  .mini { font-size: 11px; color: var(--muted); padding: 8px; line-height: 1.5; }
+  .mini button { all: unset; color: var(--accent); cursor: pointer; }
+
+  /* Main */
+  .main { flex: 1; padding: 26px 32px 60px; max-width: 1200px; margin: 0 auto; width: 100%; }
+  .page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
+  .page-head h2 { margin: 0; font-size: 24px; }
+  .page-head .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  .btn {
+    background: var(--accent); color: #fff; border: none; padding: 10px 16px; border-radius: 10px;
+    font-weight: 700; cursor: pointer; font-size: 14px;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.ghost { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+  .btn.sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+  .btn.danger { background: transparent; color: var(--red); border: 1px solid var(--border); }
+
+  /* Cards */
+  .grid { display: grid; gap: 16px; }
+  .cards { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 880px){ .cards { grid-template-columns: repeat(2,1fr); } .sidebar{ display:none; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  .stat .label { color: var(--muted); font-size: 12.5px; font-weight: 600; display:flex; align-items:center; gap:8px; }
+  .stat .value { font-size: 26px; font-weight: 800; margin-top: 8px; letter-spacing: .3px; }
+  .stat .meta { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+  .pos { color: var(--green); } .neg { color: var(--red); }
+  .pill.green { background: rgba(52,211,153,.14); color: var(--green); }
+  .pill.red { background: rgba(248,113,113,.14); color: var(--red); }
+  .pill.amber { background: rgba(251,191,36,.14); color: var(--amber); }
+
+  .two-col { grid-template-columns: 1.4fr 1fr; }
+  @media (max-width: 880px){ .two-col { grid-template-columns: 1fr; } }
+  .section-title { font-size: 15px; font-weight: 700; margin: 0 0 14px; display:flex; align-items:center; justify-content:space-between; }
+  .section-title .sub { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+  /* Lists / tables */
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 11px 10px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+  .tag { font-size: 11px; padding: 3px 9px; border-radius: 7px; background: var(--panel-2); border:1px solid var(--border); color: var(--muted); font-weight:600; }
+  .amt-in { color: var(--green); font-weight: 700; }
+  .amt-out { color: var(--red); font-weight: 700; }
+  .due-soon { color: var(--amber); font-weight: 700; }
+  .due-over { color: var(--red); font-weight: 700; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 13.5px; }
+
+  /* Progress */
+  .bar { height: 9px; background: var(--panel-2); border-radius: 999px; overflow: hidden; border:1px solid var(--border); }
+  .bar > span { display:block; height:100%; background: linear-gradient(90deg, var(--green), #22c55e); }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; place-items: center; z-index: 50; padding: 16px; }
+  .modal-bg.open { display: grid; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 440px; padding: 22px; box-shadow: var(--shadow); }
+  .modal h3 { margin: 0 0 16px; }
+  .field { margin-bottom: 13px; }
+  .field label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  .field input, .field select {
+    width: 100%; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 9px; color: var(--text); font-size: 14px; font-family: inherit;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+  .seg { display: flex; gap: 8px; }
+  .seg label { flex:1; text-align:center; padding: 9px; border:1px solid var(--border); border-radius: 9px; cursor:pointer; font-size:13px; font-weight:600; color: var(--muted); }
+  .seg input { display:none; }
+  .seg input:checked + span { color: var(--text); }
+  .seg label.inc.checked { border-color: var(--green); background: rgba(52,211,153,.1); color: var(--green); }
+  .seg label.exp.checked { border-color: var(--red); background: rgba(248,113,113,.1); color: var(--red); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .modal-actions .btn { flex: 1; }
+
+  canvas { max-width: 100%; }
+  .legend { display:flex; flex-wrap:wrap; gap: 10px 16px; margin-top: 14px; }
+  .legend .item { display:flex; align-items:center; gap:7px; font-size:12.5px; color: var(--muted); }
+  .legend .swatch { width:10px; height:10px; border-radius:3px; }
+  .mt { margin-top: 16px; }
+  .flex { display:flex; align-items:center; gap: 10px; }
+  .between { justify-content: space-between; }
+  select.filter { padding: 7px 10px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 13px; }
+  @media print {
+    .sidebar, .topbar-mobile, #storageBanner, .no-print, .page-head .flex button.no-print { display:none !important; }
+    .main { max-width:none; padding:0; }
+    body { background:#fff; }
+    .card { box-shadow:none; background:#fff; border:1px solid #ddd; break-inside:avoid; }
+    body, h2, .value, .section-title, td, th { color:#111 !important; }
+    .sub, .meta { color:#555 !important; }
+    .tag { background:#f0f0f0; color:#333; border-color:#ddd; }
+    .bar { background:#eee; border-color:#ddd; }
+  }
+  .topbar-mobile { display:none; }
+  @media (max-width: 880px){
+    .main{ padding: 14px; padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(40px, env(safe-area-inset-bottom)); }
+    .topbar-mobile{ display:flex; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; margin: -14px -14px 14px; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); position: sticky; top:0; background: rgba(15,17,21,.92); backdrop-filter: blur(8px); z-index: 20; border-bottom: 1px solid var(--border); }
+    .topbar-mobile::-webkit-scrollbar{ display:none; }
+    .topbar-mobile .btn{ white-space:nowrap; flex:0 0 auto; }
+    .topbar-mobile .btn.active{ background: var(--accent); color:#fff; border-color: var(--accent); }
+    .page-head h2{ font-size: 21px; }
+    .stat .value{ font-size: 23px; }
+    input, select, .btn{ font-size: 16px !important; } /* prevents iOS zoom-on-focus */
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand"><div class="dot">₱</div><h1>My Finances</h1></div>
+    <div class="nav-btn active" data-view="dashboard"><span class="ic">▣</span> Dashboard</div>
+    <div class="nav-btn" data-view="bills"><span class="ic">🧾</span> Bills</div>
+    <div class="nav-btn" data-view="transactions"><span class="ic">⇄</span> Income & Expenses</div>
+    <div class="nav-btn" data-view="summary"><span class="ic">📅</span> Monthly Summary</div>
+    <div class="nav-btn" data-view="budget"><span class="ic">🎯</span> Budget</div>
+    <div class="nav-btn" data-view="savings"><span class="ic">🏦</span> Savings Goals</div>
+    <div class="nav-btn" data-view="debts"><span class="ic">💳</span> Debt</div>
+    <div class="spacer"></div>
+    <div class="mini" id="storageStatus"></div>
+    <div class="mini">
+      <button onclick="exportData()">Export backup</button> · <button onclick="importData()">Import</button><br>
+      <button onclick="openBackups()">🕓 Backup history</button><br>
+      <button onclick="resetData()" style="color:var(--red)">Reset all data</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="topbar-mobile">
+      <button class="btn ghost sm" data-view="dashboard">Dashboard</button>
+      <button class="btn ghost sm" data-view="bills">Bills</button>
+      <button class="btn ghost sm" data-view="transactions">Income/Expenses</button>
+      <button class="btn ghost sm" data-view="summary">Summary</button>
+      <button class="btn ghost sm" data-view="budget">Budget</button>
+      <button class="btn ghost sm" data-view="savings">Savings</button>
+      <button class="btn ghost sm" data-view="debts">Debt</button>
+    </div>
+    <div id="storageBanner"></div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<!-- Transaction Modal -->
+<div class="modal-bg" id="txModal">
+  <div class="modal">
+    <h3 id="txTitle">Add transaction</h3>
+    <div class="field">
+      <div class="seg" id="txTypeSeg">
+        <label class="inc checked"><input type="radio" name="txType" value="income" checked><span>＋ Income</span></label>
+        <label class="exp"><input type="radio" name="txType" value="expense"><span>－ Expense</span></label>
+      </div>
+    </div>
+    <div class="field"><label>Description</label><input id="txDesc" placeholder="e.g. Salary, Groceries"></div>
+    <div class="field"><label>Amount (₱)</label><input id="txAmt" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="field"><label>Category</label>
+      <select id="txCat"></select>
+    </div>
+    <div class="field"><label>Date</label><input id="txDate" type="date"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('txModal')">Cancel</button>
+      <button class="btn" onclick="saveTx()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bill Modal -->
+<div class="modal-bg" id="billModal">
+  <div class="modal">
+    <h3 id="billTitle">Add bill</h3>
+    <div class="field"><label>Bill name</label><input id="billName" placeholder="e.g. Electricity (Meralco)"></div>
+    <div class="field"><label>Amount (₱)</label><input id="billAmt" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="field"><label>Due date</label><input id="billDue" type="date"></div>
+    <div class="field"><label>Category</label>
+      <select id="billCat">
+        <option>Utilities</option><option>Rent / Mortgage</option><option>Internet / Phone</option>
+        <option>Loan / Credit Card</option><option>Insurance</option><option>Subscription</option>
+        <option>Tuition</option><option>Other</option>
+      </select>
+    </div>
+    <div class="field"><label><input type="checkbox" id="billRecurring" style="width:auto;margin-right:6px"> Repeats every month</label></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('billModal')">Cancel</button>
+      <button class="btn" onclick="saveBill()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Goal Modal -->
+<div class="modal-bg" id="goalModal">
+  <div class="modal">
+    <h3 id="goalTitle">Add savings goal</h3>
+    <div class="field"><label>Goal name</label><input id="goalName" placeholder="e.g. Emergency Fund"></div>
+    <div class="field"><label>Target amount (₱)</label><input id="goalTarget" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="field"><label>Already saved (₱)</label><input id="goalCurrent" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('goalModal')">Cancel</button>
+      <button class="btn" onclick="saveGoal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add-to-goal Modal -->
+<div class="modal-bg" id="addGoalModal">
+  <div class="modal">
+    <h3>Add to savings</h3>
+    <div class="field"><label>Amount to add (₱)</label><input id="addGoalAmt" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('addGoalModal')">Cancel</button>
+      <button class="btn" onclick="confirmAddGoal()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Backups Modal -->
+<div class="modal-bg" id="backupModal">
+  <div class="modal" style="max-width:500px">
+    <h3>🕓 Backup history</h3>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">A snapshot is saved automatically the first time you open the app each day (the last 30 are kept). Restore any of them, or download one as a file.</div>
+    <div id="backupList" style="max-height:52vh;overflow:auto"></div>
+    <div class="modal-actions"><button class="btn ghost" onclick="closeModal('backupModal')">Close</button></div>
+  </div>
+</div>
+
+<!-- Debt Modal -->
+<div class="modal-bg" id="debtModal">
+  <div class="modal">
+    <h3 id="debtTitle">Add debt</h3>
+    <div class="field"><label>Name</label><input id="debtName" placeholder="e.g. BPI Credit Card, Car Loan"></div>
+    <div class="field"><label>Type</label>
+      <select id="debtType">
+        <option>Credit Card</option><option>Personal Loan</option><option>Car Loan</option>
+        <option>Home / Mortgage</option><option>Student Loan</option><option>Salary Loan</option>
+        <option>Family / Friend</option><option>Other</option>
+      </select>
+    </div>
+    <div class="field"><label>Amount you owe now (₱)</label><input id="debtBalance" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="field"><label>Interest rate (APR %) <span style="color:var(--muted);font-weight:400">— optional</span></label><input id="debtApr" type="number" min="0" step="0.01" placeholder="e.g. 36"></div>
+    <div class="field"><label>Minimum / monthly payment (₱) <span style="color:var(--muted);font-weight:400">— optional</span></label><input id="debtMin" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('debtModal')">Cancel</button>
+      <button class="btn" onclick="saveDebt()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pay Debt Modal -->
+<div class="modal-bg" id="payDebtModal">
+  <div class="modal">
+    <h3>Make a payment</h3>
+    <div class="field"><label>Payment amount (₱)</label><input id="payDebtAmt" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="field"><label><input type="checkbox" id="payDebtLog" checked style="width:auto;margin-right:6px"> Also log this as an expense</label></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('payDebtModal')">Cancel</button>
+      <button class="btn" onclick="confirmPayDebt()">Record payment</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------- Data layer ---------------- */
+const KEY = 'finance_dashboard_v1';
+const PESO = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 });
+const fmt = n => PESO.format(n || 0);
+const todayStr = () => new Date().toISOString().slice(0,10);
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+const INCOME_CATS = ['Salary','Freelance / Business','Gift','Investment','Refund','Other'];
+const EXPENSE_CATS = ['Food & Groceries','Transport','Utilities','Rent','Shopping','Health','Entertainment','Education','Bills','Other'];
+const CAT_COLORS = ['#4f8cff','#34d399','#fbbf24','#f87171','#a78bfa','#22d3ee','#fb923c','#f472b6','#60a5fa','#94a3b8'];
+
+let data = load();
+function load(){
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if(d){ d.debts = d.debts||[]; d.budgets = d.budgets||{}; return d; } } catch(e){}
+  return { bills: [], transactions: [], goals: [], debts: [], budgets: {} };
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(data)); if(fileHandle) writeFile(); }
+
+/* ---------- Durable file storage (auto-save to a real file, Chrome/Edge) ---------- */
+const HAS_FS = ('showSaveFilePicker' in window);
+let fileHandle = null;    // the linked data file
+let fileLinked = false;   // currently writable?
+let writing = false, writeAgain = false;
+
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('financeFS',2); r.onupgradeneeded=()=>{ const db=r.result; if(!db.objectStoreNames.contains('h')) db.createObjectStore('h'); if(!db.objectStoreNames.contains('backups')) db.createObjectStore('backups'); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function idbSet(k,v){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction('h','readwrite'); t.objectStore('h').put(v,k); t.oncomplete=res; t.onerror=()=>rej(t.error); }); }
+async function idbGet(k){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction('h','readonly'); const q=t.objectStore('h').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
+async function idbDel(k){ const db=await idb(); return new Promise(res=>{ const t=db.transaction('h','readwrite'); t.objectStore('h').delete(k); t.oncomplete=res; }); }
+async function bkSet(k,v){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction('backups','readwrite'); t.objectStore('backups').put(v,k); t.oncomplete=res; t.onerror=()=>rej(t.error); }); }
+async function bkAll(){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction('backups','readonly'); const s=t.objectStore('backups'); const ks=s.getAllKeys(), vs=s.getAll(); t.oncomplete=()=>res(ks.result.map((k,i)=>({key:k,val:vs.result[i]}))); t.onerror=()=>rej(t.error); }); }
+async function bkDel(k){ const db=await idb(); return new Promise(res=>{ const t=db.transaction('backups','readwrite'); t.objectStore('backups').delete(k); t.oncomplete=res; }); }
+
+async function writeFile(){
+  if(!fileHandle) return;
+  if(writing){ writeAgain=true; return; }
+  writing=true;
+  try { const w=await fileHandle.createWritable(); await w.write(JSON.stringify(data,null,2)); await w.close(); fileLinked=true; }
+  catch(e){ fileLinked=false; }
+  writing=false; updateStorageUI();
+  if(writeAgain){ writeAgain=false; writeFile(); }
+}
+async function verifyPerm(handle, gesture){
+  const opts={ mode:'readwrite' };
+  if((await handle.queryPermission(opts))==='granted') return true;
+  if(gesture && (await handle.requestPermission(opts))==='granted') return true;
+  return false;
+}
+function applyLoaded(d){ data={ bills:d.bills||[], transactions:d.transactions||[], goals:d.goals||[], debts:d.debts||[], budgets:d.budgets||{} }; localStorage.setItem(KEY, JSON.stringify(data)); }
+async function loadFromFile(){
+  try { const f=await fileHandle.getFile(); const d=JSON.parse(await f.text()); applyLoaded(d); fileLinked=true; return true; }
+  catch(e){ return false; }
+}
+async function linkFile(){
+  if(!HAS_FS){ alert('Your browser can’t auto-save to a file. Please use Chrome or Edge, or use Export/Import backups.'); return; }
+  try {
+    fileHandle = await window.showSaveFilePicker({ suggestedName:'finances-data.json', types:[{description:'Finance data', accept:{'application/json':['.json']}}] });
+    await idbSet('handle', fileHandle);
+    await writeFile();
+    hideStorageBanner(); updateStorageUI();
+    alert('Done! Your data now auto-saves to that file every time you make a change. Next time you open this app in this browser, it loads from it automatically.');
+  } catch(e){ if(e.name!=='AbortError') alert('Could not link the file: '+e.message); }
+}
+async function openFile(){
+  if(!HAS_FS){ importData(); return; }
+  try {
+    const [h]=await window.showOpenFilePicker({ types:[{description:'Finance data', accept:{'application/json':['.json']}}] });
+    fileHandle=h; await idbSet('handle', h);
+    await loadFromFile(); await writeFile();
+    hideStorageBanner(); updateStorageUI(); render();
+    alert('Loaded and linked. Your data now auto-saves to that file from now on.');
+  } catch(e){ if(e.name!=='AbortError') alert('Could not open the file: '+e.message); }
+}
+async function unlinkFile(){ fileHandle=null; fileLinked=false; await idbDel('handle'); updateStorageUI(); }
+async function reconnectFile(){
+  if(!fileHandle) return;
+  if(await verifyPerm(fileHandle, true)){ await loadFromFile(); hideStorageBanner(); updateStorageUI(); render(); }
+}
+async function initFileStorage(){
+  if(!HAS_FS){ updateStorageUI(); return; }
+  try {
+    const h=await idbGet('handle');
+    if(h){
+      fileHandle=h;
+      if(await verifyPerm(h, false)){ await loadFromFile(); render(); }
+      else { fileLinked=false; } // needs one click to reconnect
+    }
+  } catch(e){}
+  updateStorageUI();
+}
+
+/* ---------------- Helpers ---------------- */
+function thisMonth(dateStr){ return dateStr && dateStr.slice(0,7) === todayStr().slice(0,7); }
+function daysUntil(dateStr){
+  const d = new Date(dateStr + 'T00:00:00'); const t = new Date(todayStr()+'T00:00:00');
+  return Math.round((d - t) / 86400000);
+}
+function monthName(offset=0){
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth()+offset);
+  return d.toLocaleString('en-US',{month:'short'});
+}
+function ymKey(offset=0){
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth()+offset);
+  return d.toISOString().slice(0,7);
+}
+
+/* ---------- Month navigation ---------- */
+let viewMonth = todayStr().slice(0,7);   // YYYY-MM currently being viewed
+function isVM(dateStr){ return dateStr && dateStr.slice(0,7)===viewMonth; }
+function isCurrentMonth(){ return viewMonth===todayStr().slice(0,7); }
+function monthLabel(ym){ return new Date(ym+'-01T00:00:00').toLocaleDateString('en-PH',{month:'long', year:'numeric'}); }
+function monthShort(ym){ return new Date(ym+'-01T00:00:00').toLocaleDateString('en-PH',{month:'short', year:'numeric'}); }
+function monthDay(dateStr){ return new Date(dateStr+'T00:00:00').toLocaleDateString('en-PH',{month:'short', day:'numeric', year:'numeric'}); }
+function shiftMonth(delta){ const d=new Date(viewMonth+'-01T00:00:00'); d.setMonth(d.getMonth()+delta); viewMonth=d.toISOString().slice(0,7); render(); }
+function setViewMonth(v){ viewMonth=v; render(); }
+function availableMonths(){
+  const set=new Set(data.transactions.map(t=>t.date.slice(0,7)));
+  set.add(todayStr().slice(0,7)); set.add(viewMonth);
+  return [...set].filter(Boolean).sort().reverse();
+}
+function monthNav(){
+  return `<div class="flex" style="gap:6px;flex-wrap:wrap">
+    <button class="btn ghost sm" onclick="shiftMonth(-1)" title="Previous month">◀</button>
+    <select class="filter" onchange="setViewMonth(this.value)">
+      ${availableMonths().map(m=>`<option value="${m}"${m===viewMonth?' selected':''}>${monthLabel(m)}</option>`).join('')}
+    </select>
+    <button class="btn ghost sm" onclick="shiftMonth(1)" title="Next month">▶</button>
+    ${!isCurrentMonth()?`<button class="btn ghost sm" onclick="setViewMonth('${todayStr().slice(0,7)}')">This month</button>`:''}
+  </div>`;
+}
+
+/* ---------------- Navigation ---------------- */
+let current = 'dashboard';
+document.querySelectorAll('[data-view]').forEach(el=>{
+  el.addEventListener('click', ()=> nav(el.dataset.view));
+});
+function nav(view){
+  current = view;
+  document.querySelectorAll('.nav-btn').forEach(b=> b.classList.toggle('active', b.dataset.view===view));
+  document.querySelectorAll('.topbar-mobile [data-view]').forEach(b=> b.classList.toggle('active', b.dataset.view===view));
+  window.scrollTo(0,0);
+  render();
+}
+
+/* ---------------- Render ---------------- */
+function render(){
+  if(current==='dashboard') renderDashboard();
+  else if(current==='bills') renderBills();
+  else if(current==='transactions') renderTransactions();
+  else if(current==='summary') renderSummary();
+  else if(current==='budget') renderBudget();
+  else if(current==='savings') renderSavings();
+  else if(current==='debts') renderDebts();
+}
+
+/* shared: spending per expense category for the month being viewed */
+function spentByCat(){
+  const map={};
+  data.transactions.filter(t=>t.type==='expense'&&isVM(t.date)).forEach(t=> map[t.category]=(map[t.category]||0)+t.amount);
+  return map;
+}
+
+function totals(){
+  const incomeM = data.transactions.filter(t=>t.type==='income' && isVM(t.date)).reduce((s,t)=>s+t.amount,0);
+  const expenseM = data.transactions.filter(t=>t.type==='expense' && isVM(t.date)).reduce((s,t)=>s+t.amount,0);
+  const incomeAll = data.transactions.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expenseAll = data.transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const balance = incomeAll - expenseAll;
+  const unpaid = data.bills.filter(b=>!b.paid);
+  const unpaidTotal = unpaid.reduce((s,b)=>s+b.amount,0);
+  const savedTotal = data.goals.reduce((s,g)=>s+g.current,0);
+  const debtTotal = data.debts.reduce((s,d)=>s+d.balance,0);
+  return { incomeM, expenseM, balance, unpaid, unpaidTotal, savedTotal, debtTotal };
+}
+
+function renderDashboard(){
+  const t = totals();
+  const net = t.incomeM - t.expenseM;
+  const upcoming = data.bills.filter(b=>!b.paid).sort((a,b)=> new Date(a.due)-new Date(b.due)).slice(0,5);
+
+  document.getElementById('view').innerHTML = `
+    <div class="page-head">
+      <div><h2>Dashboard</h2><div class="sub">${isCurrentMonth()?new Date().toLocaleDateString('en-PH',{weekday:'long', month:'long', day:'numeric', year:'numeric'}):'Viewing '+monthLabel(viewMonth)}</div></div>
+      <div class="flex" style="gap:10px;flex-wrap:wrap">${monthNav()}<button class="btn" onclick="openTx()">＋ Add transaction</button></div>
+    </div>
+
+    <div class="grid cards" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+      <div class="card stat">
+        <div class="label">💰 Current Balance</div>
+        <div class="value">${fmt(t.balance)}</div>
+        <div class="meta">All-time income minus expenses</div>
+      </div>
+      <div class="card stat">
+        <div class="label">📈 Income <span class="tag">${monthShort(viewMonth)}</span></div>
+        <div class="value pos">${fmt(t.incomeM)}</div>
+        <div class="meta">Net: <span class="${net>=0?'pos':'neg'}">${fmt(net)}</span></div>
+      </div>
+      <div class="card stat">
+        <div class="label">📉 Expenses <span class="tag">${monthShort(viewMonth)}</span></div>
+        <div class="value neg">${fmt(t.expenseM)}</div>
+        <div class="meta">${data.transactions.filter(x=>x.type==='expense'&&isVM(x.date)).length} transactions</div>
+      </div>
+      <div class="card stat">
+        <div class="label">🧾 Bills to Pay</div>
+        <div class="value" style="color:var(--amber)">${fmt(t.unpaidTotal)}</div>
+        <div class="meta">${t.unpaid.length} unpaid bill${t.unpaid.length!==1?'s':''}</div>
+      </div>
+      <div class="card stat">
+        <div class="label">💳 Total Debt</div>
+        <div class="value neg">${fmt(t.debtTotal)}</div>
+        <div class="meta">${data.debts.length} account${data.debts.length!==1?'s':''}${t.debtTotal>0?` · Net worth: <span class="${t.balance-t.debtTotal>=0?'pos':'neg'}">${fmt(t.balance - t.debtTotal)}</span>`:''}</div>
+      </div>
+    </div>
+
+    <div class="grid two-col mt">
+      <div class="card">
+        <div class="section-title">Cash flow <span class="sub">6 months to ${monthShort(viewMonth)}</span></div>
+        <canvas id="flowChart" height="220"></canvas>
+        <div class="legend">
+          <div class="item"><span class="swatch" style="background:var(--green)"></span>Income</div>
+          <div class="item"><span class="swatch" style="background:var(--red)"></span>Expenses</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title">Spending by category <span class="sub">${monthShort(viewMonth)}</span></div>
+        <div id="donutWrap" style="display:flex;justify-content:center"><canvas id="donut" width="180" height="180"></canvas></div>
+        <div class="legend" id="donutLegend"></div>
+      </div>
+    </div>
+
+    <div class="grid two-col mt">
+      <div class="card">
+        <div class="section-title">Upcoming bills <span class="sub">next due</span></div>
+        ${upcoming.length ? `<table><tbody>${upcoming.map(billRow).join('')}</tbody></table>` :
+          `<div class="empty">No unpaid bills 🎉<br><button class="btn ghost sm mt" onclick="nav('bills')">Add a bill</button></div>`}
+      </div>
+      <div class="card">
+        <div class="section-title">Savings progress</div>
+        ${data.goals.length ? data.goals.map(goalMini).join('') :
+          `<div class="empty">No savings goals yet.<br><button class="btn ghost sm mt" onclick="nav('savings')">Create a goal</button></div>`}
+      </div>
+    </div>
+
+    <div class="card mt">
+      <div class="section-title">${monthShort(viewMonth)} budget <span class="sub">${Object.values(data.budgets).some(v=>v>0)?'tap to manage →':''}</span></div>
+      ${budgetDash()}
+    </div>
+  `;
+  drawFlow(); drawDonut();
+}
+
+function budgetDash(){
+  const budgeted = EXPENSE_CATS.filter(c=> data.budgets[c]>0);
+  if(!budgeted.length) return `<div class="empty">No budget set yet. Set monthly limits per category to stop overspending.<br><button class="btn ghost sm mt" onclick="nav('budget')">Set up a budget</button></div>`;
+  const spent = spentByCat();
+  return budgeted.sort((a,b)=>data.budgets[b]-data.budgets[a]).map(c=>{
+    const lim=data.budgets[c], sp=spent[c]||0, pct=Math.min(100,(sp/lim)*100), over=sp>lim, near=!over&&pct>=80;
+    const col = over?'var(--red)':near?'var(--amber)':'linear-gradient(90deg,var(--green),#22c55e)';
+    return `<div style="margin-bottom:13px">
+      <div class="flex between" style="margin-bottom:6px">
+        <span style="font-weight:600">${esc(c)}${over?' <span class="pill red">over</span>':near?' <span class="pill amber">close</span>':''}</span>
+        <span style="font-size:12.5px;color:var(--muted)">${fmt(sp)} / ${fmt(lim)}</span>
+      </div>
+      <div class="bar"><span style="width:${pct}%;background:${col}"></span></div>
+    </div>`;
+  }).join('') + `<button class="btn ghost sm mt" onclick="nav('budget')">Manage budget</button>`;
+}
+
+function billRow(b){
+  const d = daysUntil(b.due);
+  let due = `${new Date(b.due+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'})}`;
+  let cls = '', note = '';
+  if(d < 0){ cls='due-over'; note=`${Math.abs(d)}d overdue`; }
+  else if(d===0){ cls='due-soon'; note='Today'; }
+  else if(d<=7){ cls='due-soon'; note=`in ${d}d`; }
+  else note=`in ${d}d`;
+  return `<tr>
+    <td><div style="font-weight:600">${esc(b.name)}</div><div style="font-size:11px;color:var(--muted)">${esc(b.category)}</div></td>
+    <td class="${cls}">${due} · ${note}</td>
+    <td style="text-align:right;font-weight:700">${fmt(b.amount)}</td>
+    <td style="text-align:right"><button class="btn sm" onclick="payBill('${b.id}')">Mark paid</button></td>
+  </tr>`;
+}
+function goalMini(g){
+  const pct = g.target>0 ? Math.min(100, (g.current/g.target)*100) : 0;
+  return `<div class="mt" style="margin-bottom:14px">
+    <div class="flex between" style="margin-bottom:6px">
+      <span style="font-weight:600">${esc(g.name)}</span>
+      <span style="font-size:12.5px;color:var(--muted)">${fmt(g.current)} / ${fmt(g.target)}</span>
+    </div>
+    <div class="bar"><span style="width:${pct}%"></span></div>
+  </div>`;
+}
+
+/* ---------- Bills view ---------- */
+function renderBills(){
+  const bills = [...data.bills].sort((a,b)=>{
+    if(a.paid!==b.paid) return a.paid?1:-1;
+    return new Date(a.due)-new Date(b.due);
+  });
+  const unpaidTotal = data.bills.filter(b=>!b.paid).reduce((s,b)=>s+b.amount,0);
+  document.getElementById('view').innerHTML = `
+    <div class="page-head">
+      <div><h2>Bills to Pay</h2><div class="sub">${fmt(unpaidTotal)} outstanding across ${data.bills.filter(b=>!b.paid).length} bill(s)</div></div>
+      <button class="btn" onclick="openBill()">＋ Add bill</button>
+    </div>
+    <div class="card">
+      ${bills.length ? `<table>
+        <thead><tr><th>Bill</th><th>Category</th><th>Due</th><th style="text-align:right">Amount</th><th></th></tr></thead>
+        <tbody>${bills.map(b=>{
+          const d = daysUntil(b.due);
+          let due = new Date(b.due+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'});
+          let cls='', note='';
+          if(b.paid){ cls=''; note='<span class="pill green">Paid</span>'; }
+          else if(d<0){ cls='due-over'; note=`<span class="pill red">${Math.abs(d)}d overdue</span>`; }
+          else if(d<=7){ cls='due-soon'; note=`<span class="pill amber">in ${d}d</span>`; }
+          else note=`<span class="tag">in ${d}d</span>`;
+          return `<tr style="${b.paid?'opacity:.55':''}">
+            <td><div style="font-weight:600">${esc(b.name)}${b.recurring?' <span class="tag">↻ monthly</span>':''}</div></td>
+            <td><span class="tag">${esc(b.category)}</span></td>
+            <td class="${cls}">${due} ${note}</td>
+            <td style="text-align:right;font-weight:700">${fmt(b.amount)}</td>
+            <td><div class="row-actions">
+              ${b.paid? `<button class="btn ghost sm" onclick="unpayBill('${b.id}')">Undo</button>`
+                      : `<button class="btn sm" onclick="payBill('${b.id}')">Mark paid</button>`}
+              <button class="btn danger sm" onclick="delBill('${b.id}')">✕</button>
+            </div></td>
+          </tr>`;
+        }).join('')}</tbody></table>`
+      : `<div class="empty">No bills yet. Add your rent, utilities, subscriptions and loans to track due dates.<br><button class="btn mt" onclick="openBill()">＋ Add your first bill</button></div>`}
+    </div>
+  `;
+}
+
+/* ---------- Transactions view ---------- */
+let txFilter = 'all';       // type: all | income | expense
+let txPeriod = 'all';       // all | YYYY-MM | range
+let txFrom = '', txTo = '';
+function setTxPeriod(v){ txPeriod=v; renderTransactions(); }
+function renderTransactions(){
+  // apply period, then type
+  let included = data.transactions.filter(t=>{
+    if(txPeriod==='all') return true;
+    if(txPeriod==='range') return (!txFrom || t.date>=txFrom) && (!txTo || t.date<=txTo);
+    return t.date.slice(0,7)===txPeriod;
+  });
+  if(txFilter!=='all') included = included.filter(t=>t.type===txFilter);
+  included.sort((a,b)=> new Date(b.date)-new Date(a.date) || b.created-a.created);
+
+  const inSum = included.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const outSum = included.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+
+  // group by month
+  const groups={};
+  included.forEach(t=>{ const k=t.date.slice(0,7); (groups[k]=groups[k]||[]).push(t); });
+  const monthKeys = Object.keys(groups).sort().reverse();
+
+  const periodDesc = txPeriod==='all' ? 'All time'
+    : txPeriod==='range' ? `${txFrom?monthDay(txFrom):'start'} – ${txTo?monthDay(txTo):'now'}`
+    : monthLabel(txPeriod);
+
+  document.getElementById('view').innerHTML = `
+    <div class="page-head">
+      <div><h2>Income & Expenses</h2><div class="sub">${periodDesc} · In: <span class="pos">${fmt(inSum)}</span> · Out: <span class="neg">${fmt(outSum)}</span> · Net: <span class="${inSum-outSum>=0?'pos':'neg'}">${fmt(inSum-outSum)}</span></div></div>
+      <button class="btn" onclick="openTx()">＋ Add transaction</button>
+    </div>
+    <div class="card">
+      <div class="flex" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
+        <select class="filter" onchange="setTxPeriod(this.value)">
+          <option value="all"${txPeriod==='all'?' selected':''}>All months</option>
+          ${availableMonths().map(m=>`<option value="${m}"${txPeriod===m?' selected':''}>${monthLabel(m)}</option>`).join('')}
+          <option value="range"${txPeriod==='range'?' selected':''}>Custom date range…</option>
+        </select>
+        <select class="filter" onchange="txFilter=this.value;renderTransactions()">
+          <option value="all"${txFilter==='all'?' selected':''}>Income & expenses</option>
+          <option value="income"${txFilter==='income'?' selected':''}>Income only</option>
+          <option value="expense"${txFilter==='expense'?' selected':''}>Expenses only</option>
+        </select>
+        ${txPeriod==='range'?`<span class="flex" style="gap:6px;font-size:12.5px;color:var(--muted)">
+          From <input type="date" class="filter" value="${txFrom}" onchange="txFrom=this.value;renderTransactions()">
+          to <input type="date" class="filter" value="${txTo}" onchange="txTo=this.value;renderTransactions()"></span>`:''}
+        <span style="font-size:12.5px;color:var(--muted)">${included.length} transaction(s)</span>
+      </div>
+      ${monthKeys.length ? monthKeys.map(k=>{
+        const rows=groups[k];
+        const gi=rows.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+        const go=rows.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+        return `<div class="mt" style="margin-top:18px">
+          <div class="flex between" style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+            <span style="font-weight:700">${monthLabel(k)}</span>
+            <span style="font-size:12.5px;color:var(--muted)">＋${fmt(gi)} · −${fmt(go)} · Net <span class="${gi-go>=0?'pos':'neg'}">${fmt(gi-go)}</span></span>
+          </div>
+          <table><tbody>${rows.map(t=>`
+            <tr>
+              <td style="color:var(--muted);white-space:nowrap">${new Date(t.date+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'})}</td>
+              <td style="font-weight:600">${esc(t.desc||'—')}</td>
+              <td><span class="tag">${esc(t.category)}</span></td>
+              <td style="text-align:right" class="${t.type==='income'?'amt-in':'amt-out'}">${t.type==='income'?'+':'−'}${fmt(t.amount)}</td>
+              <td><div class="row-actions"><button class="btn danger sm" onclick="delTx('${t.id}')">✕</button></div></td>
+            </tr>`).join('')}</tbody></table>
+        </div>`;
+      }).join('')
+      : `<div class="empty">No transactions${txPeriod!=='all'?' for this period':''}.<br><button class="btn mt" onclick="openTx()">＋ Add a transaction</button></div>`}
+    </div>
+  `;
+}
+
+/* ---------- Monthly Summary view ---------- */
+function renderSummary(){
+  const vm = data.transactions.filter(t=>isVM(t.date));
+  const income = vm.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expense = vm.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const net = income - expense;
+  const rate = income>0 ? (net/income*100) : 0;
+
+  // previous month for comparison
+  const pd = new Date(viewMonth+'-01T00:00:00'); pd.setMonth(pd.getMonth()-1);
+  const pk = pd.toISOString().slice(0,7);
+  const pIncome = data.transactions.filter(t=>t.type==='income'&&t.date.slice(0,7)===pk).reduce((s,t)=>s+t.amount,0);
+  const pExpense = data.transactions.filter(t=>t.type==='expense'&&t.date.slice(0,7)===pk).reduce((s,t)=>s+t.amount,0);
+  const delta=(now,prev,goodUp)=>{
+    if(prev<=0) return '';
+    const p=(now-prev)/prev*100, up=p>=0, good=goodUp?up:!up;
+    return `<span class="pill ${good?'green':'red'}">${up?'▲':'▼'} ${Math.abs(p).toFixed(0)}% vs ${monthShort(pk).split(' ')[0]}</span>`;
+  };
+
+  // category breakdown
+  const catMap={}; vm.filter(t=>t.type==='expense').forEach(t=> catMap[t.category]=(catMap[t.category]||0)+t.amount);
+  const cats = Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
+  const topExp = vm.filter(t=>t.type==='expense').sort((a,b)=>b.amount-a.amount).slice(0,5);
+  const debtPaid = vm.filter(t=>t.type==='expense' && /debt payment/i.test(t.desc||'')).reduce((s,t)=>s+t.amount,0);
+  const overBudget = Object.keys(data.budgets).filter(c=>data.budgets[c]>0 && (catMap[c]||0)>data.budgets[c]);
+
+  let verdict, vColor;
+  if(!vm.length){ verdict = "No transactions recorded for this month yet. Add some income and expenses to see your summary."; vColor='var(--muted)'; }
+  else if(net>0){ vColor='var(--green)'; verdict = `You kept <b>${fmt(net)}</b> this month — <b>${rate.toFixed(0)}%</b> of your income. ${rate>=20?'That beats the 20% savings target. Excellent! 🎉':'More came in than went out — nice work.'}`; }
+  else if(net<0){ vColor='var(--red)'; verdict = `You spent <b>${fmt(-net)}</b> more than you earned this month. ${cats[0]?`Your biggest area was <b>${esc(cats[0][0])}</b> (${fmt(cats[0][1])}) — a place to trim next month.`:''}`; }
+  else { vColor='var(--muted)'; verdict = "You broke even this month — income matched spending exactly."; }
+
+  document.getElementById('view').innerHTML = `
+    <div class="page-head">
+      <div><h2>Monthly Summary</h2><div class="sub">${monthLabel(viewMonth)}</div></div>
+      <div class="flex" style="gap:10px;flex-wrap:wrap">${monthNav()}<button class="btn no-print" onclick="window.print()">🖨 Print / Save PDF</button></div>
+    </div>
+
+    <div class="card" style="border-left:4px solid ${vColor}">
+      <div style="font-size:15px;line-height:1.6">${verdict}</div>
+    </div>
+
+    <div class="grid cards mt" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+      <div class="card stat"><div class="label">📈 Income</div><div class="value pos">${fmt(income)}</div><div class="meta">${delta(income,pIncome,true)||'—'}</div></div>
+      <div class="card stat"><div class="label">📉 Expenses</div><div class="value neg">${fmt(expense)}</div><div class="meta">${delta(expense,pExpense,false)||'—'}</div></div>
+      <div class="card stat"><div class="label">${net>=0?'💰 Net Saved':'⚠️ Net Shortfall'}</div><div class="value ${net>=0?'pos':'neg'}">${fmt(Math.abs(net))}</div><div class="meta">${net>=0?'surplus':'deficit'} this month</div></div>
+      <div class="card stat"><div class="label">🎯 Savings Rate</div><div class="value">${rate.toFixed(0)}%</div><div class="meta">of income kept${debtPaid>0?` · ${fmt(debtPaid)} to debt`:''}</div></div>
+    </div>
+
+    <div class="grid two-col mt">
+      <div class="card">
+        <div class="section-title">Where your money went <span class="sub">${monthShort(viewMonth)}</span></div>
+        ${cats.length ? `<table><thead><tr><th>Category</th><th style="width:30%">Share</th><th style="text-align:right">Spent</th><th style="text-align:right">vs budget</th></tr></thead><tbody>
+          ${cats.map(([c,amt],i)=>{
+            const pct=expense>0?(amt/expense*100):0; const lim=data.budgets[c]||0; const over=lim>0&&amt>lim;
+            return `<tr>
+              <td style="font-weight:600"><span class="swatch" style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${CAT_COLORS[i%CAT_COLORS.length]};margin-right:7px"></span>${esc(c)}</td>
+              <td><div class="bar"><span style="width:${pct}%;background:${CAT_COLORS[i%CAT_COLORS.length]}"></span></div></td>
+              <td style="text-align:right" class="amt-out">${fmt(amt)}</td>
+              <td style="text-align:right">${lim>0?`<span class="${over?'neg':'pos'}">${over?'+'+fmt(amt-lim):fmt(lim-amt)+' left'}</span>`:'<span style="color:var(--muted)">—</span>'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody></table>` : `<div class="empty">No expenses recorded this month.</div>`}
+      </div>
+      <div class="card">
+        <div class="section-title">Biggest expenses</div>
+        ${topExp.length ? `<table><tbody>${topExp.map(t=>`<tr>
+          <td style="color:var(--muted);white-space:nowrap">${new Date(t.date+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'})}</td>
+          <td style="font-weight:600">${esc(t.desc||t.category)}</td>
+          <td style="text-align:right" class="amt-out">${fmt(t.amount)}</td>
+        </tr>`).join('')}</tbody></table>` : `<div class="empty">No expenses this month.</div>`}
+        <div class="section-title mt" style="margin-top:20px">Budget check</div>
+        ${Object.values(data.budgets).some(v=>v>0)
+          ? (overBudget.length ? `<div style="font-size:13.5px;line-height:1.7">⚠️ Over budget in: ${overBudget.map(c=>`<span class="pill red">${esc(c)}</span>`).join(' ')}</div>`
+                               : `<div style="font-size:13.5px;color:var(--green)">✅ You stayed within every budget category this month.</div>`)
+          : `<div style="font-size:13px;color:var(--muted)">No budgets set. <button class="btn ghost sm" onclick="nav('budget')">Set budgets</button></div>`}
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- Savings view ---------- */
+function renderSavings(){
+  const total = data.goals.reduce((s,g)=>s+g.current,0);
+  const target = data.goals.reduce((s,g)=>s+g.target,0);
+  document.getElementById('view').innerHTML = `
+    <div class="page-head">
+      <div><h2>Savings Goals</h2><div class="sub">${fmt(total)} saved toward ${fmt(target)} in goals</div></div>
+      <button class="btn" onclick="openGoal()">＋ Add goal</button>
+    </div>
+    ${data.goals.length ? `<div class="grid cards" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+      ${data.goals.map(g=>{
+        const pct = g.target>0? Math.min(100,(g.current/g.target)*100):0;
+        const left = Math.max(0, g.target-g.current);
+        return `<div class="card">
+          <div class="flex between"><div style="font-weight:700;font-size:16px">${esc(g.name)}</div>
+            <button class="btn danger sm" onclick="delGoal('${g.id}')">✕</button></div>
+          <div class="value" style="font-size:24px;font-weight:800;margin:12px 0 4px">${fmt(g.current)}</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">of ${fmt(g.target)} · ${left>0?fmt(left)+' to go':'<span class="pos">Reached! 🎉</span>'}</div>
+          <div class="bar"><span style="width:${pct}%"></span></div>
+          <div class="flex between mt" style="margin-top:14px">
+            <span style="font-size:12.5px;color:var(--muted)">${pct.toFixed(0)}% complete</span>
+            <button class="btn sm" onclick="openAddGoal('${g.id}')">＋ Add money</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>` : `<div class="card"><div class="empty">No savings goals yet. Set targets like an emergency fund, a trip, or a gadget — and track your progress.<br><button class="btn mt" onclick="openGoal()">＋ Create your first goal</button></div></div>`}
+  `;
+}
+
+/* ---------- Budget view ---------- */
+function renderBudget(){
+  const spent = spentByCat();
+  // categories: all expense cats that either have a budget or have spending this month
+  const cats = EXPENSE_CATS.filter(c => (data.budgets[c]>0) || (spent[c]>0));
+  const list = cats.length ? cats : EXPENSE_CATS;
+  const totalBudget = Object.values(data.budgets).reduce((s,v)=>s+(v||0),0);
+  const totalSpent = Object.values(spent).reduce((s,v)=>s+v,0);
+  const overCount = list.filter(c=> data.budgets[c]>0 && (spent[c]||0) > data.budgets[c]).length;
+  const remaining = totalBudget - totalSpent;
+
+  document.getElementById('view').innerHTML = `
+    <div class="page-head">
+      <div><h2>Monthly Budget</h2><div class="sub">${monthLabel(viewMonth)} · limits apply every month; spending shown is for the selected month</div></div>
+      ${monthNav()}
+    </div>
+
+    <div class="grid cards" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+      <div class="card stat"><div class="label">🎯 Total Budget</div><div class="value">${fmt(totalBudget)}</div><div class="meta">across ${Object.values(data.budgets).filter(v=>v>0).length} categories</div></div>
+      <div class="card stat"><div class="label">📉 Spent so far</div><div class="value neg">${fmt(totalSpent)}</div><div class="meta">${totalBudget>0?((totalSpent/totalBudget)*100).toFixed(0)+'% of budget':'no budget set'}</div></div>
+      <div class="card stat"><div class="label">${remaining>=0?'✅ Left to spend':'⚠️ Over budget'}</div><div class="value ${remaining>=0?'pos':'neg'}">${fmt(Math.abs(remaining))}</div><div class="meta">${overCount?overCount+' category over limit':'on track'}</div></div>
+    </div>
+
+    <div class="card mt">
+      <div class="section-title">Category limits <span class="sub">type a monthly limit — it saves automatically</span></div>
+      <table>
+        <thead><tr><th>Category</th><th style="width:150px">Monthly limit</th><th style="text-align:right">Spent</th><th style="width:34%">Progress</th><th style="text-align:right">Left</th></tr></thead>
+        <tbody>
+        ${list.map(c=>{
+          const lim=data.budgets[c]||0; const sp=spent[c]||0;
+          const pct = lim>0 ? Math.min(100,(sp/lim)*100) : 0;
+          const over = lim>0 && sp>lim;
+          const near = lim>0 && !over && pct>=80;
+          const barColor = over? 'var(--red)' : near? 'var(--amber)' : 'linear-gradient(90deg, var(--green), #22c55e)';
+          const left = lim-sp;
+          return `<tr>
+            <td style="font-weight:600">${esc(c)}</td>
+            <td><div class="flex" style="gap:6px"><span style="color:var(--muted)">₱</span>
+              <input type="number" min="0" step="100" value="${lim||''}" placeholder="0" onchange="setBudget('${esc(c).replace(/'/g,"\\'")}', this.value)"
+                style="width:110px;padding:7px 9px;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px"></div></td>
+            <td style="text-align:right" class="${sp>0?'amt-out':''}">${fmt(sp)}</td>
+            <td>${lim>0?`<div class="bar"><span style="width:${pct}%;background:${barColor}"></span></div>
+                <div style="font-size:11px;color:var(--muted);margin-top:4px">${pct.toFixed(0)}%${over?' · <span style="color:var(--red)">over by '+fmt(sp-lim)+'</span>':near?' · <span style="color:var(--amber)">close to limit</span>':''}</div>`
+                : `<span style="font-size:12px;color:var(--muted)">no limit set</span>`}</td>
+            <td style="text-align:right" class="${lim>0?(left>=0?'pos':'neg'):''}">${lim>0?fmt(left):'—'}</td>
+          </tr>`;
+        }).join('')}
+        </tbody>
+      </table>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:14px;line-height:1.6">💡 Spending is pulled automatically from your <b>expenses in ${monthLabel(viewMonth)}</b> (including bills and debt payments you logged). A common starting point is the <b>50 / 30 / 20</b> rule — 50% of income on needs, 30% on wants, 20% on savings &amp; debt.</div>
+    </div>
+  `;
+}
+function setBudget(cat, val){
+  const v=parseFloat(val)||0;
+  if(v>0) data.budgets[cat]=v; else delete data.budgets[cat];
+  save(); renderBudget();
+}
+
+/* ---------- Debt view ---------- */
+function renderDebts(){
+  const debts = [...data.debts].sort((a,b)=> b.balance-a.balance);
+  const total = debts.reduce((s,d)=>s+d.balance,0);
+  const minTotal = debts.reduce((s,d)=>s+(d.min||0),0);
+  document.getElementById('view').innerHTML = `
+    <div class="page-head">
+      <div><h2>Debt</h2><div class="sub">${fmt(total)} owed across ${debts.length} account(s)${minTotal>0?` · ${fmt(minTotal)}/mo minimum`:''}</div></div>
+      <button class="btn" onclick="openDebt()">＋ Add debt</button>
+    </div>
+    ${debts.length ? `<div class="grid cards" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
+      ${debts.map(d=>{
+        const paidPct = d.original>0 ? Math.min(100, Math.max(0,((d.original-d.balance)/d.original)*100)) : 0;
+        return `<div class="card">
+          <div class="flex between"><div>
+            <div style="font-weight:700;font-size:16px">${esc(d.name)}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px"><span class="tag">${esc(d.type)}</span>${d.apr>0?` <span class="tag">${d.apr}% APR</span>`:''}</div>
+          </div><button class="btn danger sm" onclick="delDebt('${d.id}')">✕</button></div>
+          <div class="value neg" style="font-size:24px;font-weight:800;margin:14px 0 4px">${fmt(d.balance)}</div>
+          <div style="font-size:12.5px;color:var(--muted)">${d.original>0?`of ${fmt(d.original)} original · ${paidPct.toFixed(0)}% paid off`:'remaining balance'}${d.min>0?` · ${fmt(d.min)}/mo min`:''}</div>
+          ${d.original>0?`<div class="bar mt" style="margin-top:10px"><span style="width:${paidPct}%"></span></div>`:''}
+          <div class="flex between mt" style="margin-top:14px">
+            ${d.apr>0 && d.balance>0 ? `<span style="font-size:12px;color:var(--muted)">~${fmt(d.balance*d.apr/100/12)}/mo interest</span>` : `<span></span>`}
+            <button class="btn sm" onclick="openPayDebt('${d.id}')">Make payment</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="card mt"><div class="section-title">🧮 Payoff calculator <span class="sub">how fast can you be debt-free?</span></div>
+      <div class="grid two-col" style="align-items:end">
+        <div>
+          <div class="field" style="margin-bottom:13px"><label>Which debt?</label>
+            <select id="calcDebt" class="filter" style="width:100%" onchange="updatePayoffCalc()">
+              ${debts.map(d=>`<option value="${d.id}">${esc(d.name)} — ${fmt(d.balance)}${d.apr>0?` @ ${d.apr}%`:''}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0"><label>I can pay (₱)</label>
+            <div class="flex" style="gap:8px">
+              <input id="calcPay" type="number" min="0" step="100" class="filter" style="flex:1;min-width:0" oninput="updatePayoffCalc()">
+              <select id="calcFreq" class="filter" onchange="updatePayoffCalc()">
+                <option value="12">per month</option>
+                <option value="24">twice a month</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="calcResult" style="font-size:14px;line-height:1.7"></div>
+      </div>
+    </div>
+    <div class="card mt"><div class="section-title">💡 Payoff tip</div>
+      <div style="font-size:13.5px;color:var(--muted);line-height:1.6">You owe <b style="color:var(--red)">${fmt(total)}</b> in total. To get debt-free fastest, pay minimums on everything and throw extra money at the account with the <b>highest interest rate</b> first (the "avalanche" method) — that account costs you the most. Prefer quick wins? Pay off the <b>smallest balance</b> first (the "snowball" method) for momentum.</div>
+    </div>`
+    : `<div class="card"><div class="empty">No debt tracked. Add credit cards, loans, or money you owe to see balances, interest, and payoff progress.<br><button class="btn mt" onclick="openDebt()">＋ Add your first debt</button></div></div>`}
+  `;
+  if(debts.length){
+    const first = debts[0];
+    document.getElementById('calcPay').value = Math.max(first.min||0, Math.round(first.balance/12)) || 500;
+    updatePayoffCalc();
+  }
+}
+
+function calcPayoff(balance, apr, payment, periodsPerYear){
+  if(balance<=0) return {periods:0, interest:0, feasible:true};
+  const r = (apr||0)/100/periodsPerYear;
+  if(r<=0){ const m=Math.ceil(balance/payment); return {periods:m, interest:0, feasible:true}; }
+  const periodInterest = balance*r;
+  if(payment <= periodInterest) return {feasible:false, minNeeded:periodInterest};
+  const n = -Math.log(1 - (r*balance)/payment) / Math.log(1+r);
+  const periods = Math.ceil(n);
+  const interest = Math.max(0, payment*n - balance);
+  return {periods, interest, feasible:true};
+}
+function updatePayoffCalc(){
+  const sel=document.getElementById('calcDebt'); if(!sel) return;
+  const d=data.debts.find(x=>x.id===sel.value); if(!d) return;
+  const pay=parseFloat(document.getElementById('calcPay').value)||0;
+  const ppy=parseInt(document.getElementById('calcFreq').value)||12; // periods per year
+  const per = ppy===24 ? 'twice a month' : 'per month';
+  const each = ppy===24 ? 'payment' : 'month';
+  const out=document.getElementById('calcResult');
+  if(pay<=0){ out.innerHTML='<span style="color:var(--muted)">Enter a payment amount to see the plan.</span>'; return; }
+  const res=calcPayoff(d.balance, d.apr, pay, ppy);
+  if(!res.feasible){
+    out.innerHTML=`<div class="pill red" style="display:inline-block;margin-bottom:8px">Payment too low</div><br>
+      At ${fmt(pay)} ${per} you'd only cover interest and never pay it off. You need <b>more than ${fmt(res.minNeeded)} per ${each}</b> just to start reducing the balance.`;
+    return;
+  }
+  if(res.periods===0){ out.innerHTML='<span class="pos">This debt is already paid off! 🎉</span>'; return; }
+  const monthsToFree = Math.ceil(res.periods * 12 / ppy);
+  const free=new Date(); free.setMonth(free.getMonth()+monthsToFree);
+  const yrs=Math.floor(monthsToFree/12), mos=monthsToFree%12;
+  const dur=((yrs?yrs+(yrs>1?' yrs ':' yr '):'')+(mos?mos+(mos>1?' mos':' mo'):'')).trim()||'this month';
+  // the final payment is just the leftover, not a full installment
+  const totalPaid = d.balance + res.interest;
+  const last = totalPaid - (res.periods-1)*pay;
+  let payDesc;
+  if(res.periods===1) payDesc = `1 payment of ${fmt(last)}`;
+  else if(last < pay - 1) payDesc = `${res.periods-1} × ${fmt(pay)} + a final ${fmt(last)}`;
+  else payDesc = `${res.periods} payments of ${fmt(pay)}`;
+  const freqNote = ppy===24 ? ' · twice a month' : '';
+  out.innerHTML=`
+    <div style="color:var(--muted);font-size:12.5px">Debt-free in</div>
+    <div style="font-size:26px;font-weight:800;color:var(--green);margin:2px 0 2px">${dur}</div>
+    <div style="color:var(--muted);font-size:12.5px">≈ ${free.toLocaleDateString('en-PH',{month:'long',year:'numeric'})} · ${payDesc}${freqNote}</div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:12px 0">
+    <div class="flex between"><span style="color:var(--muted)">Total interest you'll pay</span><b class="neg">${fmt(res.interest)}</b></div>
+    <div class="flex between mt" style="margin-top:6px"><span style="color:var(--muted)">Total cost</span><b>${fmt(d.balance+res.interest)}</b></div>`;
+}
+
+/* ---------------- Charts (vanilla canvas) ---------------- */
+function drawFlow(){
+  const c = document.getElementById('flowChart'); if(!c) return;
+  const dpr = window.devicePixelRatio||1;
+  const W = c.clientWidth, H = 220;
+  c.width = W*dpr; c.height = H*dpr;
+  const x = c.getContext('2d'); x.scale(dpr,dpr);
+  const months = [], inc = [], exp = [];
+  const anchor = new Date(viewMonth+'-01T00:00:00');
+  for(let i=5;i>=0;i--){
+    const d=new Date(anchor); d.setMonth(d.getMonth()-i);
+    const key=d.toISOString().slice(0,7); months.push(d.toLocaleString('en-US',{month:'short'}));
+    inc.push(data.transactions.filter(t=>t.type==='income'&&t.date.slice(0,7)===key).reduce((s,t)=>s+t.amount,0));
+    exp.push(data.transactions.filter(t=>t.type==='expense'&&t.date.slice(0,7)===key).reduce((s,t)=>s+t.amount,0));
+  }
+  const max = Math.max(1, ...inc, ...exp);
+  const pad = {l:8,r:8,t:14,b:24};
+  const cw = (W-pad.l-pad.r)/months.length;
+  const bw = Math.min(18, cw/3);
+  x.clearRect(0,0,W,H);
+  // gridlines
+  x.strokeStyle = 'rgba(255,255,255,.05)'; x.lineWidth=1;
+  for(let g=0; g<=4; g++){ const yy = pad.t + (H-pad.t-pad.b)*g/4; x.beginPath(); x.moveTo(pad.l,yy); x.lineTo(W-pad.r,yy); x.stroke(); }
+  months.forEach((m,i)=>{
+    const cx = pad.l + cw*i + cw/2;
+    const ih = (H-pad.t-pad.b)*(inc[i]/max);
+    const eh = (H-pad.t-pad.b)*(exp[i]/max);
+    const base = H-pad.b;
+    x.fillStyle = '#34d399'; rr(x, cx-bw-1, base-ih, bw, ih, 4);
+    x.fillStyle = '#f87171'; rr(x, cx+1, base-eh, bw, eh, 4);
+    x.fillStyle = '#9aa4b2'; x.font='11px sans-serif'; x.textAlign='center';
+    x.fillText(m, cx, H-7);
+  });
+}
+function rr(ctx,x,y,w,h,r){ if(h<=0)return; r=Math.min(r,w/2,h); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,0); ctx.arcTo(x,y+h,x,y,0); ctx.arcTo(x,y,x+w,y,r); ctx.fill(); }
+
+function drawDonut(){
+  const c = document.getElementById('donut'); if(!c) return;
+  const dpr = window.devicePixelRatio||1; c.width=180*dpr; c.height=180*dpr;
+  const x = c.getContext('2d'); x.scale(dpr,dpr);
+  const map = {};
+  data.transactions.filter(t=>t.type==='expense'&&isVM(t.date)).forEach(t=> map[t.category]=(map[t.category]||0)+t.amount);
+  const entries = Object.entries(map).sort((a,b)=>b[1]-a[1]);
+  const legend = document.getElementById('donutLegend');
+  const total = entries.reduce((s,e)=>s+e[1],0);
+  x.clearRect(0,0,180,180);
+  if(!total){
+    x.strokeStyle='#2a2f3a'; x.lineWidth=22; x.beginPath(); x.arc(90,90,62,0,Math.PI*2); x.stroke();
+    x.fillStyle='#9aa4b2'; x.font='12px sans-serif'; x.textAlign='center'; x.fillText('No expenses',90,94);
+    if(legend) legend.innerHTML=''; return;
+  }
+  let start = -Math.PI/2;
+  entries.forEach((e,i)=>{
+    const ang = (e[1]/total)*Math.PI*2;
+    x.strokeStyle = CAT_COLORS[i%CAT_COLORS.length]; x.lineWidth=22; x.lineCap='butt';
+    x.beginPath(); x.arc(90,90,62,start,start+ang); x.stroke();
+    start += ang;
+  });
+  x.fillStyle='#e7ecf3'; x.font='700 15px sans-serif'; x.textAlign='center';
+  x.fillText(fmt(total).replace('.00',''),90,88);
+  x.fillStyle='#9aa4b2'; x.font='11px sans-serif'; x.fillText(monthShort(viewMonth),90,104);
+  if(legend) legend.innerHTML = entries.map((e,i)=>`<div class="item"><span class="swatch" style="background:${CAT_COLORS[i%CAT_COLORS.length]}"></span>${esc(e[0])} · ${((e[1]/total)*100).toFixed(0)}%</div>`).join('');
+}
+
+/* ---------------- Modals & actions ---------------- */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+// Transaction
+document.querySelectorAll('#txTypeSeg input').forEach(r=> r.addEventListener('change', syncTxType));
+function syncTxType(){
+  const type = document.querySelector('#txTypeSeg input:checked').value;
+  document.querySelectorAll('#txTypeSeg label').forEach(l=> l.classList.remove('checked'));
+  document.querySelector(`#txTypeSeg label.${type==='income'?'inc':'exp'}`).classList.add('checked');
+  const cats = type==='income'? INCOME_CATS : EXPENSE_CATS;
+  document.getElementById('txCat').innerHTML = cats.map(c=>`<option>${c}</option>`).join('');
+}
+function openTx(){
+  document.getElementById('txDesc').value='';
+  document.getElementById('txAmt').value='';
+  document.getElementById('txDate').value=todayStr();
+  document.querySelector('#txTypeSeg input[value="income"]').checked=true;
+  syncTxType(); openModal('txModal');
+}
+function saveTx(){
+  const amt = parseFloat(document.getElementById('txAmt').value);
+  if(!amt || amt<=0){ alert('Enter a valid amount.'); return; }
+  data.transactions.push({
+    id: uid(), type: document.querySelector('#txTypeSeg input:checked').value,
+    desc: document.getElementById('txDesc').value.trim(),
+    amount: amt, category: document.getElementById('txCat').value,
+    date: document.getElementById('txDate').value || todayStr(), created: Date.now()
+  });
+  save(); closeModal('txModal'); render();
+}
+function delTx(id){ if(confirm('Delete this transaction?')){ data.transactions=data.transactions.filter(t=>t.id!==id); save(); render(); } }
+
+// Bill
+function openBill(){
+  document.getElementById('billName').value='';
+  document.getElementById('billAmt').value='';
+  document.getElementById('billDue').value=todayStr();
+  document.getElementById('billRecurring').checked=false;
+  openModal('billModal');
+}
+function saveBill(){
+  const name = document.getElementById('billName').value.trim();
+  const amt = parseFloat(document.getElementById('billAmt').value);
+  if(!name){ alert('Enter a bill name.'); return; }
+  if(!amt || amt<=0){ alert('Enter a valid amount.'); return; }
+  data.bills.push({
+    id: uid(), name, amount: amt, due: document.getElementById('billDue').value || todayStr(),
+    category: document.getElementById('billCat').value, recurring: document.getElementById('billRecurring').checked, paid:false
+  });
+  save(); closeModal('billModal'); render();
+}
+function payBill(id){
+  const b = data.bills.find(x=>x.id===id); if(!b) return;
+  // log as expense
+  data.transactions.push({ id:uid(), type:'expense', desc:b.name+' (bill)', amount:b.amount, category:'Bills', date:todayStr(), created:Date.now() });
+  if(b.recurring){
+    const next = new Date(b.due+'T00:00:00'); next.setMonth(next.getMonth()+1);
+    b.due = next.toISOString().slice(0,10); b.paid=false; // roll forward
+  } else {
+    b.paid = true;
+  }
+  save(); render();
+}
+function unpayBill(id){ const b=data.bills.find(x=>x.id===id); if(b){ b.paid=false; save(); render(); } }
+function delBill(id){ if(confirm('Delete this bill?')){ data.bills=data.bills.filter(b=>b.id!==id); save(); render(); } }
+
+// Goals
+function openGoal(){
+  document.getElementById('goalName').value='';
+  document.getElementById('goalTarget').value='';
+  document.getElementById('goalCurrent').value='';
+  openModal('goalModal');
+}
+function saveGoal(){
+  const name=document.getElementById('goalName').value.trim();
+  const target=parseFloat(document.getElementById('goalTarget').value);
+  if(!name){ alert('Enter a goal name.'); return; }
+  if(!target || target<=0){ alert('Enter a target amount.'); return; }
+  data.goals.push({ id:uid(), name, target, current: parseFloat(document.getElementById('goalCurrent').value)||0 });
+  save(); closeModal('goalModal'); render();
+}
+let addGoalId=null;
+function openAddGoal(id){ addGoalId=id; document.getElementById('addGoalAmt').value=''; openModal('addGoalModal'); }
+function confirmAddGoal(){
+  const amt=parseFloat(document.getElementById('addGoalAmt').value);
+  if(!amt || amt<=0){ alert('Enter a valid amount.'); return; }
+  const g=data.goals.find(x=>x.id===addGoalId); if(g){ g.current+=amt; save(); }
+  closeModal('addGoalModal'); render();
+}
+function delGoal(id){ if(confirm('Delete this goal?')){ data.goals=data.goals.filter(g=>g.id!==id); save(); render(); } }
+
+// Debts
+function openDebt(){
+  document.getElementById('debtName').value='';
+  document.getElementById('debtBalance').value='';
+  document.getElementById('debtApr').value='';
+  document.getElementById('debtMin').value='';
+  openModal('debtModal');
+}
+function saveDebt(){
+  const name=document.getElementById('debtName').value.trim();
+  const balance=parseFloat(document.getElementById('debtBalance').value);
+  if(!name){ alert('Enter a name.'); return; }
+  if(!(balance>=0) || isNaN(balance)){ alert('Enter the amount you owe.'); return; }
+  data.debts.push({
+    id:uid(), name, type:document.getElementById('debtType').value,
+    balance, original:balance,
+    apr: parseFloat(document.getElementById('debtApr').value)||0,
+    min: parseFloat(document.getElementById('debtMin').value)||0
+  });
+  save(); closeModal('debtModal'); render();
+}
+let payDebtId=null;
+function openPayDebt(id){ payDebtId=id; const d=data.debts.find(x=>x.id===id); document.getElementById('payDebtAmt').value=d&&d.min?d.min:''; document.getElementById('payDebtLog').checked=true; openModal('payDebtModal'); }
+function confirmPayDebt(){
+  const amt=parseFloat(document.getElementById('payDebtAmt').value);
+  if(!amt || amt<=0){ alert('Enter a valid amount.'); return; }
+  const d=data.debts.find(x=>x.id===payDebtId); if(!d) return;
+  d.balance = Math.max(0, d.balance - amt);
+  if(document.getElementById('payDebtLog').checked){
+    data.transactions.push({ id:uid(), type:'expense', desc:d.name+' (debt payment)', amount:amt, category:'Bills', date:todayStr(), created:Date.now() });
+  }
+  save(); closeModal('payDebtModal');
+  if(d.balance===0) setTimeout(()=>alert('🎉 '+d.name+' is fully paid off!'),100);
+  render();
+}
+function delDebt(id){ if(confirm('Delete this debt?')){ data.debts=data.debts.filter(d=>d.id!==id); save(); render(); } }
+
+/* ---------------- Data import/export ---------------- */
+function exportData(){
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download = 'finances-backup-'+todayStr()+'.json'; a.click();
+}
+function importData(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json';
+  inp.onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader();
+    r.onload=()=>{ try{ const d=JSON.parse(r.result); data={bills:d.bills||[],transactions:d.transactions||[],goals:d.goals||[],debts:d.debts||[],budgets:d.budgets||{}}; save(); render(); alert('Backup imported.'); }catch(err){ alert('Invalid file.'); } };
+    r.readAsText(f); };
+  inp.click();
+}
+function resetData(){ if(confirm('This erases ALL your data on this computer. Continue?')){ data={bills:[],transactions:[],goals:[],debts:[],budgets:{}}; save(); render(); } }
+
+/* ---------- Automatic dated backups (kept in-app, never clutters your folder) ---------- */
+const MAX_BACKUPS = 30;
+function hasAnyData(){ return data.transactions.length||data.bills.length||data.debts.length||data.goals.length||Object.keys(data.budgets).length; }
+async function writeSnapshot(){
+  const t=Date.now();
+  await bkSet(String(t), { date: todayStr(), time: t, json: JSON.stringify(data) });
+  const fresh=(await bkAll()).sort((a,b)=>b.val.time-a.val.time);
+  for(const b of fresh.slice(MAX_BACKUPS)) await bkDel(b.key);
+}
+async function autoBackup(){
+  try {
+    if(!hasAnyData()) return;
+    const all=await bkAll();
+    if(all.some(b=>b.val && b.val.date===todayStr())) return; // one per day
+    await writeSnapshot();
+  } catch(e){}
+}
+async function openBackups(){
+  let all=[]; try{ all=(await bkAll()).sort((a,b)=>b.val.time-a.val.time); }catch(e){}
+  const body=document.getElementById('backupList');
+  if(!all.length){ body.innerHTML=`<div class="empty">No automatic backups yet. One is saved the first time you open the app each day.</div>`; }
+  else body.innerHTML = all.map(b=>{
+    const d=b.val, dt=new Date(d.time); let counts='';
+    try{ const o=JSON.parse(d.json); counts=`${o.transactions.length} transactions · ${o.bills.length} bills · ${o.debts.length} debts`; }catch(e){}
+    return `<div class="flex between" style="padding:11px 0;border-bottom:1px solid var(--border)">
+      <div><div style="font-weight:600">${dt.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</div>
+        <div style="font-size:11px;color:var(--muted)">saved ${dt.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'})} · ${counts}</div></div>
+      <div class="row-actions">
+        <button class="btn ghost sm" onclick="downloadBackup('${b.key}')">Download</button>
+        <button class="btn sm" onclick="restoreBackup('${b.key}')">Restore</button>
+      </div></div>`;
+  }).join('');
+  openModal('backupModal');
+}
+async function getBackup(key){ const all=await bkAll(); return all.find(b=>String(b.key)===String(key)); }
+async function restoreBackup(key){
+  const b=await getBackup(key); if(!b) return;
+  if(!confirm('Restore this backup? It replaces your current data. (A snapshot of your current data is saved first, so you can undo.)')) return;
+  try{ await writeSnapshot(); }catch(e){}
+  applyLoaded(JSON.parse(b.val.json)); save(); closeModal('backupModal'); render();
+  alert('Backup restored.');
+}
+async function downloadBackup(key){
+  const b=await getBackup(key); if(!b) return;
+  const blob=new Blob([b.val.json],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='finances-'+b.val.date+'.json'; a.click();
+}
+
+/* ---------- Storage status UI ---------- */
+function updateStorageUI(){
+  const el=document.getElementById('storageStatus'); if(!el) return;
+  if(!HAS_FS){
+    el.innerHTML=`💾 Saved in this browser.<br><span style="color:var(--amber)">Tip: Export a backup regularly.</span>`;
+  } else if(fileHandle && fileLinked){
+    el.innerHTML=`🟢 <b style="color:var(--green)">Auto-saving to your file</b><br><button onclick="unlinkFile()">Stop auto-save</button>`;
+  } else if(fileHandle && !fileLinked){
+    el.innerHTML=`🟡 Data file linked but locked.<br><button onclick="reconnectFile()" style="color:var(--amber)">Click to reconnect</button>`;
+  } else {
+    el.innerHTML=`💾 Saved in this browser only.<br><button onclick="linkFile()" style="color:var(--accent)">Turn on auto-save to a file →</button>`;
+  }
+}
+function hideStorageBanner(){ const b=document.getElementById('storageBanner'); if(b) b.innerHTML=''; }
+function showStorageBannerIfNeeded(){
+  const b=document.getElementById('storageBanner'); if(!b) return;
+  if(localStorage.getItem('sbDismissed')){ b.innerHTML=''; return; }
+  const hasData = data.transactions.length||data.bills.length||data.debts.length||Object.keys(data.budgets).length;
+  if(fileHandle && !fileLinked){
+    b.innerHTML=`<div class="card" style="margin-bottom:16px;border-color:var(--amber);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">🟡 <b>Your saved data file needs reconnecting.</b> Click to load your data and resume auto-saving.</div>
+      <button class="btn" onclick="reconnectFile()">Reconnect</button></div>`;
+  } else if(HAS_FS && !fileHandle && hasData){
+    b.innerHTML=`<div class="card" style="margin-bottom:16px;border-color:var(--accent);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">💡 <b>Protect your data.</b> Save it to a file on your PC so it can never be cleared by your browser — and it auto-saves from then on.</div>
+      <button class="btn" onclick="linkFile()">Turn on auto-save</button>
+      <button class="btn ghost" onclick="localStorage.setItem('sbDismissed','1');hideStorageBanner()">Not now</button></div>`;
+  } else { b.innerHTML=''; }
+}
+const _origRender = render;
+render = function(){ _origRender(); showStorageBannerIfNeeded(); };
+
+/* ---------------- Utils ---------------- */
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+window.addEventListener('resize', ()=>{ if(current==='dashboard'){ drawFlow(); drawDonut(); } });
+
+/* Make it installable on phones (app icon + full-screen) without extra files */
+function setupPWA(){
+  try {
+    const c=document.createElement('canvas'); c.width=512; c.height=512;
+    const x=c.getContext('2d');
+    const g=x.createLinearGradient(0,0,512,512); g.addColorStop(0,'#4f8cff'); g.addColorStop(1,'#a78bfa');
+    x.fillStyle=g; x.fillRect(0,0,512,512);
+    x.fillStyle='#fff'; x.font='bold 320px sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+    x.fillText('₱',256,286);
+    const url=c.toDataURL('image/png');
+    const apple=document.createElement('link'); apple.rel='apple-touch-icon'; apple.href=url; document.head.appendChild(apple);
+    const fav=document.createElement('link'); fav.rel='icon'; fav.href=url; document.head.appendChild(fav);
+    const manifest={ name:'My Finances', short_name:'Finances', display:'standalone', orientation:'portrait',
+      background_color:'#0f1115', theme_color:'#0f1115', start_url:'.', scope:'.',
+      icons:[{src:url,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:url,sizes:'512x512',type:'image/png',purpose:'any maskable'}] };
+    const murl=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/json'}));
+    const ml=document.createElement('link'); ml.rel='manifest'; ml.href=murl; document.head.appendChild(ml);
+  } catch(e){}
+}
+setupPWA();
+
+/* iPhone: nudge to install via Share → Add to Home Screen (only in Safari, not already installed) */
+function maybeShowInstallHint(){
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  if(!isIOS || standalone || localStorage.getItem('installHintDismissed')) return;
+  const b=document.createElement('div');
+  b.style.cssText='position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:100;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);font-size:14px;display:flex;align-items:center;gap:12px';
+  b.innerHTML=`<div style="flex:1;line-height:1.5">📲 <b>Install this app:</b> tap the Share button <span style="font-size:16px">⎋</span> below, then choose <b>"Add to Home Screen."</b></div>
+    <button class="btn ghost sm" id="hintClose">Got it</button>`;
+  document.body.appendChild(b);
+  document.getElementById('hintClose').onclick=()=>{ localStorage.setItem('installHintDismissed','1'); b.remove(); };
+}
+maybeShowInstallHint();
+document.querySelectorAll('.modal-bg').forEach(m=> m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); }));
+
+render();
+updateStorageUI();
+initFileStorage().then(autoBackup);
+</script>
+</body>
+</html>
